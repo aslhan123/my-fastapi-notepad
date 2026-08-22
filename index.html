@@ -224,13 +224,25 @@
             } catch (err) { console.error(err); }
         }
 
+                // ИСПРАВЛЕННАЯ ФУНКЦИЯ УДАЛЕНИЯ ДЛЯ СЕРВЕРА
         async function deleteNote(noteId) {
             if (!confirm('Удалить эту заметку?')) return;
             try {
-                const response = await fetch(`/api/notes/${noteId}`, { method: 'DELETE' });
-                if (response.ok) loadNotes();
-            } catch (err) { console.error(err); }
+                // Отправляем запрос на удаление именно в наш Python-бэкенд
+                const response = await fetch(`/api/notes/${noteId}`, { 
+                    method: 'DELETE' 
+                });
+                
+                if (response.ok) {
+                    loadNotes(); // Перезагружаем список
+                } else {
+                    alert('Ошибка сервера при удалении');
+                }
+            } catch (err) { 
+                console.error('Ошибка удаления:', err); 
+            }
         }
+
     </script>
 </body>
 </html>
