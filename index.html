@@ -12,7 +12,6 @@
         .user-badge { background-color: #334155; padding: 6px 12px; border-radius: 20px; font-size: 13px; color: #cbd5e1; }
         .logout-btn { background: none; border: none; color: #f87171; cursor: pointer; margin-left: 10px; font-weight: bold; }
        
-        /* Экраны входа и регистрации */
         .auth-screen { max-width: 380px; margin: 80px auto; padding: 30px; background-color: #1e293b; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); }
         .auth-screen h2 { margin-top: 0; margin-bottom: 20px; text-align: center; font-size: 22px; color: #f8fafc; }
         .input-group { margin-bottom: 15px; }
@@ -25,7 +24,6 @@
         .toggle-link { text-align: center; margin-top: 15px; font-size: 13px; color: #38bdf8; cursor: pointer; }
         .toggle-link:hover { text-decoration: underline; }
        
-        /* Главное пространство заметок */
         .note-form { background-color: #1e293b; padding: 20px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 30px; }
         .notes-list { display: flex; flex-direction: column; gap: 15px; }
         .note-card { background-color: #1e293b; padding: 15px; border-radius: 8px; border: 1px solid #334155; }
@@ -48,7 +46,7 @@
         </div>
     </header>
 
-    <!-- ЭКРАН АВТОРИЗАЦИИ (ВХОД / РЕГИСТРАЦИЯ) -->
+    <!-- ЭКРАН АВТОРИЗАЦИИ -->
     <main id="auth-screen" class="auth-screen">
         <h2 id="auth-title">Вход в систему</h2>
         <div class="input-group">
@@ -90,7 +88,6 @@
     </main>
 
     <script>
-        // Состояние экрана авторизации (false = вход, true = регистрация)
         let isSignUpMode = false;
         const authScreen = document.getElementById('auth-screen');
         const crmScreen = document.getElementById('crm-screen');
@@ -100,13 +97,11 @@
         const btnAuthSubmit = document.getElementById('btn-auth-submit');
         const authToggle = document.getElementById('auth-toggle');
 
-        // События кнопок
         authToggle.addEventListener('click', toggleAuthMode);
         btnAuthSubmit.addEventListener('click', handleAuth);
         document.getElementById('btn-logout').addEventListener('click', logout);
         document.getElementById('btn-save').addEventListener('click', saveNote);
 
-        // Проверяем сессию при открытии страницы
         checkSession();
 
         async function checkSession() {
@@ -118,7 +113,9 @@
                 } else {
                     showAuthScreen();
                 }
-            } catch (err) { console.error(err); }
+            } catch (err) {
+                console.error(err);
+            }
         }
 
         function toggleAuthMode() {
@@ -144,7 +141,7 @@
                 const response = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password })
+                    body: JSON.stringify({ email: email, password: password })
                 });
                 const data = await response.json();
                 if (response.ok) {
@@ -157,7 +154,9 @@
                 } else {
                     alert(data.detail || 'Ошибка авторизации');
                 }
-            } catch (err) { console.error(err); }
+            } catch (err) {
+                console.error(err);
+            }
         }
 
         async function logout() {
@@ -179,18 +178,15 @@
             userInfo.classList.add('hidden');
         }
 
-                async function loadNotes() {
+        async function loadNotes() {
             const container = document.getElementById('notes-container');
             container.innerHTML = '';
             try {
                 const response = await fetch('/api/notes');
-                
-                // ЕСЛИ СЕРВЕР ОТВЕТИЛ ОШИБКОЙ (НАПРИМЕР, 401) — ПРЕРЫВАЕМ ФУНКЦИЮ, ЧТОБЫ НЕ СЛОМАТЬ КОД
                 if (!response.ok) {
                     showAuthScreen();
                     return;
                 }
-
                 const notes = await response.json();
                 notes.forEach(note => {
                     const card = document.createElement('div');
@@ -202,23 +198,24 @@
                                 <div class="note-title">${note.title}</div>
                             </div>
                             <button class="btn-delete" onclick="deleteNote(${note.id})">Удалить</button>
-
                         </div>
                         <p class="note-content">${note.content}</p>
                     `;
                     container.appendChild(card);
                 });
-            } catch (err) { console.error(err); }
+            } catch (err) {
+                console.error(err);
+            }
         }
-
 
         async function saveNote() {
             const titleInput = document.getElementById('note-title');
             const contentInput = document.getElementById('note-content');
             const categorySelect = document.getElementById('note-category');
             if (!titleInput.value) return alert('Введите заголовок заметки!');
+
             try {
-                await fetch('/api/notes', {
+                const response = await fetch('/api/notes', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -227,31 +224,29 @@
                         category: categorySelect.value
                     })
                 });
-                titleInput.value = '';
-                contentInput.value = '';
-                loadNotes();
-            } catch (err) { console.error(err); }
-        }
-
-                // ИСПРАВЛЕННАЯ ФУНКЦИЯ УДАЛЕНИЯ ДЛЯ СЕРВЕРА
-        async function deleteNote(noteId) {
-            if (!confirm('Удалить эту заметку?')) return;
-            try {
-                // Отправляем запрос на удаление именно в наш Python-бэкенд
-                const response = await fetch(`/api/notes/${noteId}`, { 
-                    method: 'DELETE' 
-                });
-                
                 if (response.ok) {
-                    loadNotes(); // Перезагружаем список
-                } else {
-                    alert('Ошибка сервера при удалении');
+                    titleInput.value = '';
+                    contentInput.value = '';
+                    loadNotes();
                 }
-            } catch (err) { 
-                console.error('Ошибка удаления:', err); 
+            } catch (err) {
+                console.error(err);
             }
         }
 
+        async function deleteNote(noteId) {
+            if (!confirm('Удалить эту заметку?')) return;
+            try {
+                const response = await fetch(`/api/notes/${noteId}`, { method: 'DELETE' });
+                if (response.ok) {
+                    loadNotes();
+                } else {
+                    alert('Ошибка при удалении на сервере');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
     </script>
 </body>
 </html>
