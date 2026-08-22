@@ -179,11 +179,18 @@
             userInfo.classList.add('hidden');
         }
 
-        async function loadNotes() {
+                async function loadNotes() {
             const container = document.getElementById('notes-container');
             container.innerHTML = '';
             try {
                 const response = await fetch('/api/notes');
+                
+                // ЕСЛИ СЕРВЕР ОТВЕТИЛ ОШИБКОЙ (НАПРИМЕР, 401) — ПРЕРЫВАЕМ ФУНКЦИЮ, ЧТОБЫ НЕ СЛОМАТЬ КОД
+                if (!response.ok) {
+                    showAuthScreen();
+                    return;
+                }
+
                 const notes = await response.json();
                 notes.forEach(note => {
                     const card = document.createElement('div');
@@ -202,6 +209,7 @@
                 });
             } catch (err) { console.error(err); }
         }
+
 
         async function saveNote() {
             const titleInput = document.getElementById('note-title');
