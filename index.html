@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой Профессиональный Full-Stack Блокнот</title>
+    <style>
+        body { background-color: #0f172a; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        header { background-color: #1e293b; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+        h1 { color: #34d399; margin: 0; font-size: 20px; font-weight: 700; }
+        .user-badge { background-color: #334155; padding: 6px 12px; border-radius: 20px; font-size: 13px; color: #cbd5e1; }
+        .logout-btn { background: none; border: none; color: #f87171; cursor: pointer; margin-left: 10px; font-weight: bold; }
+       
+        /* Экраны входа и регистрации */
+        .auth-screen { max-width: 380px; margin: 80px auto; padding: 30px; background-color: #1e293b; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); }
+        .auth-screen h2 { margin-top: 0; margin-bottom: 20px; text-align: center; font-size: 22px; color: #f8fafc; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 11px; color: #94a3b8; text-transform: uppercase; margin-bottom: 6px; font-weight: 600; }
+        input, select, textarea { width: 100%; padding: 10px 12px; background-color: #0f172a; border: 1px solid #475569; border-radius: 6px; color: #fff; font-size: 14px; box-sizing: border-box; }
+        input:focus, select:focus, textarea:focus { border-color: #34d399; outline: none; }
+        textarea { height: 80px; resize: vertical; }
+        .btn { width: 100%; padding: 12px; background-color: #059669; border: none; border-radius: 6px; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; transition: background 0.2s; }
+        .btn:hover { background-color: #10b981; }
+        .toggle-link { text-align: center; margin-top: 15px; font-size: 13px; color: #38bdf8; cursor: pointer; }
+        .toggle-link:hover { text-decoration: underline; }
+       
+        /* Главное пространство заметок */
+        .note-form { background-color: #1e293b; padding: 20px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 30px; }
+        .notes-list { display: flex; flex-direction: column; gap: 15px; }
+        .note-card { background-color: #1e293b; padding: 15px; border-radius: 8px; border: 1px solid #334155; }
+        .note-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .note-title { font-size: 18px; font-weight: bold; color: #f8fafc; }
+        .note-category { display: inline-block; font-size: 11px; font-weight: bold; background-color: #334155; color: #34d399; padding: 3px 8px; border-radius: 4px; margin-bottom: 8px; text-transform: uppercase; }
+        .note-content { font-size: 14px; color: #cbd5e1; white-space: pre-wrap; margin: 0; }
+        .btn-delete { background: none; border: none; color: #f87171; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .btn-delete:hover { color: #f43f5e; text-decoration: underline; }
+       
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📝 Командный Full-Stack Блокнот</h1>
+        <div id="user-info" class="hidden">
+            <span class="user-badge" id="username-display">user@example.com</span>
+            <button class="logout-btn" id="btn-logout">Выйти</button>
+        </div>
+    </header>
+
+    <!-- ЭКРАН АВТОРИЗАЦИИ (ВХОД / РЕГИСТРАЦИЯ) -->
+    <main id="auth-screen" class="auth-screen">
+        <h2 id="auth-title">Вход в систему</h2>
+        <div class="input-group">
+            <label>Email</label>
+            <input type="email" id="auth-email" placeholder="alex@example.com">
+        </div>
+        <div class="input-group">
+            <label>Пароль</label>
+            <input type="password" id="auth-password" placeholder="••••••••">
+        </div>
+        <button class="btn" id="btn-auth-submit">Войти</button>
+        <div class="toggle-link" id="auth-toggle">Нет аккаунта? Зарегистрироваться</div>
+    </main>
+
+    <!-- РАБОЧИЙ ЭКРАН ЗАМЕТОК -->
+    <main id="crm-screen" class="container hidden">
+        <div class="note-form">
+            <div class="input-group">
+                <label>Заголовок заметки</label>
+                <input type="text" id="note-title" placeholder="Название задачи">
+            </div>
+            <div class="input-group">
+                <label>Текст заметки</label>
+                <textarea id="note-content" placeholder="Описание..."></textarea>
+            </div>
+            <div class="input-group">
+                <label>Категория</label>
+                <select id="note-category">
+                    <option value="Работа">💻 Работа</option>
+                    <option value="Покупки">🛒 Покупки</option>
+                    <option value="Личное">🔒 Личное</option>
+                    <option value="Разное">📦 Разное</option>
+                </select>
+            </div>
+            <button class="btn" id="btn-save">Сохранить в личную базу</button>
+        </div>
+        <h2>Мои личные заметки</h2>
+        <div id="notes-container" class="notes-list"></div>
+    </main>
+
+    <script>
+        // Состояние экрана авторизации (false = вход, true = регистрация)
+        let isSignUpMode = false;
+        const authScreen = document.getElementById('auth-screen');
+        const crmScreen = document.getElementById('crm-screen');
+        const userInfo = document.getElementById('user-info');
+        const usernameDisplay = document.getElementById('username-display');
+        const authTitle = document.getElementById('auth-title');
+        const btnAuthSubmit = document.getElementById('btn-auth-submit');
+        const authToggle = document.getElementById('auth-toggle');
+
+        // События кнопок
+        authToggle.addEventListener('click', toggleAuthMode);
+        btnAuthSubmit.addEventListener('click', handleAuth);
+        document.getElementById('btn-logout').addEventListener('click', logout);
+        document.getElementById('btn-save').addEventListener('click', saveNote);
+
+        // Проверяем сессию при открытии страницы
+        checkSession();
+
+        async function checkSession() {
+            try {
+                const response = await fetch('/api/me');
+                const data = await response.json();
+                if (data.logged_in) {
+                    showMainScreen(data.email);
+                } else {
+                    showAuthScreen();
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        function toggleAuthMode() {
+            isSignUpMode = !isSignUpMode;
+            if (isSignUpMode) {
+                authTitle.innerText = "Регистрация";
+                btnAuthSubmit.innerText = "Создать аккаунт";
+                authToggle.innerText = "Уже есть аккаунт? Войти";
+            } else {
+                authTitle.innerText = "Вход в систему";
+                btnAuthSubmit.innerText = "Войти";
+                authToggle.innerText = "Нет аккаунта? Зарегистрироваться";
+            }
+        }
+
+        async function handleAuth() {
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            if (!email || !password) return alert('Заполните все поля!');
+
+            const endpoint = isSignUpMode ? '/api/register' : '/api/login';
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    if (isSignUpMode) {
+                        alert('Регистрация успешна! Теперь вы можете войти.');
+                        toggleAuthMode();
+                    } else {
+                        showMainScreen(data.email);
+                    }
+                } else {
+                    alert(data.detail || 'Ошибка авторизации');
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            showAuthScreen();
+        }
+
+        function showMainScreen(email) {
+            authScreen.classList.add('hidden');
+            crmScreen.classList.remove('hidden');
+            userInfo.classList.remove('hidden');
+            usernameDisplay.innerText = email;
+            loadNotes();
+        }
+
+        function showAuthScreen() {
+            authScreen.classList.remove('hidden');
+            crmScreen.classList.add('hidden');
+            userInfo.classList.add('hidden');
+        }
+
+        async function loadNotes() {
+            const container = document.getElementById('notes-container');
+            container.innerHTML = '';
+            try {
+                const response = await fetch('/api/notes');
+                const notes = await response.json();
+                notes.forEach(note => {
+                    const card = document.createElement('div');
+                    card.className = 'note-card';
+                    card.innerHTML = `
+                        <div class="note-header">
+                            <div>
+                                <span class="note-category">${note.category}</span>
+                                <div class="note-title">${note.title}</div>
+                            </div>
+                            <button class="btn-delete" onclick="deleteNote(${note.id})">Удалить</button>
+                        </div>
+                        <p class="note-content">${note.content}</p>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function saveNote() {
+            const titleInput = document.getElementById('note-title');
+            const contentInput = document.getElementById('note-content');
+            const categorySelect = document.getElementById('note-category');
+            if (!titleInput.value) return alert('Введите заголовок заметки!');
+            try {
+                await fetch('/api/notes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: titleInput.value,
+                        content: contentInput.value,
+                        category: categorySelect.value
+                    })
+                });
+                titleInput.value = '';
+                contentInput.value = '';
+                loadNotes();
+            } catch (err) { console.error(err); }
+        }
+
+        async function deleteNote(noteId) {
+            if (!confirm('Удалить эту заметку?')) return;
+            try {
+                const response = await fetch(`/api/notes/${noteId}`, { method: 'DELETE' });
+                if (response.ok) loadNotes();
+            } catch (err) { console.error(err); }
+        }
+    </script>
+</body>
+</html>
